@@ -1,0 +1,21 @@
+# Claude project instructions
+CLAUDE*.md
+*.md
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+venv/
+.venv/
+
+# osmnx HTTP cache
+backend/cache/
+
+# Generated graph (large binary, regenerated on first run)
+data/dhaka_graph.graphml
+
+# OS
+.DS_Store
+Thumbs.db
