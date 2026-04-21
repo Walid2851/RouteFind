@@ -19,7 +19,7 @@ function setContext(mode) {
   document.getElementById("btn-day").classList.toggle("active", !night);
   document.getElementById("btn-night").classList.toggle("active", night);
   const g = document.getElementById("gamma");
-  const gv = document.getElementById("gamma-val");
+  const gv = document.getElementById("gv");
   g.value = night ? 5 : 1;
   gv.textContent = g.value;
   refreshSafety();
@@ -37,8 +37,9 @@ async function runAlgorithms() {
 
   const btn = document.getElementById("run-btn");
   btn.disabled = true;
-  btn.textContent = "⏳ Running 7 algorithms…";
-  toast("Running BFS · DFS · Greedy · UCS · IDS · A* · Weighted A*…");
+  document.getElementById("run-icon").textContent = "";
+  document.getElementById("run-label").textContent = "Running…";
+  toast("Running all 7 algorithms…");
 
   try {
     const resp = await fetch(`${API}/run`, {
@@ -62,12 +63,13 @@ async function runAlgorithms() {
     const results = await resp.json();
     drawRoutes(results, source, dest);
     renderTable(results);
-    toast("Done — hover any route for details");
+    toast("Done. Hover any route on the map for details.");
   } catch (e) {
     toast("Request failed: " + e.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = "▶ Run Simulation";
+    document.getElementById("run-icon").textContent = "▶";
+    document.getElementById("run-label").textContent = "Run Simulation";
   }
 }
 

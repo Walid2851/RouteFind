@@ -25,8 +25,10 @@ const dstIcon = makePin("#dc2626", "B");
 // ── Map init ───────────────────────────────────────────────────────────────
 function initMap() {
   map = L.map("map").setView(MAP_CENTER, MAP_ZOOM);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: "© OpenStreetMap contributors", maxZoom: 19,
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>',
+    subdomains: "abcd",
+    maxZoom: 19,
   }).addTo(map);
 }
 
@@ -35,9 +37,25 @@ function placeMarkers(coords, srcName, dstName) {
   if (srcMarker) map.removeLayer(srcMarker);
   if (dstMarker) map.removeLayer(dstMarker);
   srcMarker = L.marker(coords[0], { icon: srcIcon, zIndexOffset: 1000 })
-    .bindPopup(`<b>🔵 Start</b><br>${srcName}`).addTo(map);
+    .bindPopup(`<b>Start</b><br>${srcName}`).addTo(map);
   dstMarker = L.marker(coords[coords.length - 1], { icon: dstIcon, zIndexOffset: 1000 })
-    .bindPopup(`<b>🔴 End</b><br>${dstName}`).addTo(map);
+    .bindPopup(`<b>End</b><br>${dstName}`).addTo(map);
+}
+
+// ── Rank-based color palette ───────────────────────────────────────────────
+// Rank 1-2: greens, rank 3+: distinct colors so routes are clearly separated
+const RANK_COLORS = [
+  "#15803d",  // 1 – deep green   (best)
+  "#22c55e",  // 2 – bright green
+  "#eab308",  // 3 – amber
+  "#f97316",  // 4 – orange
+  "#ef4444",  // 5 – red
+  "#8b5cf6",  // 6 – purple
+  "#6b7280",  // 7 – grey
+];
+
+function rankColor(rank, _total) {
+  return RANK_COLORS[Math.min(rank - 1, RANK_COLORS.length - 1)];
 }
 
 // ── Route drawing ──────────────────────────────────────────────────────────
@@ -49,25 +67,28 @@ function clearRoutes() {
 function drawRoutes(results, srcName, dstName) {
   clearRoutes();
 
-  const bestRank = 1;
+  const found = Object.values(results).filter(r => r.found);
+  const totalRanks = found.length;
+
   // Draw worst → best so best renders on top
   const entries = Object.entries(results).sort((a, b) => b[1].rank - a[1].rank);
 
   entries.forEach(([, r]) => {
     if (!r.found || !r.path_coords?.length) return;
-    const isBest = r.rank === bestRank;
+    const isBest = r.rank === 1;
+    const color  = rankColor(r.rank, totalRanks);
 
     const line = L.polyline(r.path_coords, {
-      color:     r.color,
-      weight:    isBest ? 9 : 5,
-      opacity:   isBest ? 1.0 : 0.82,
-      dashArray: r.dash || null,
+      color,
+      weight:    isBest ? 9 : Math.max(4, 7 - r.rank),
+      opacity:   isBest ? 1.0 : Math.max(0.45, 0.88 - r.rank * 0.08),
+      dashArray: isBest ? null : (r.rank > 3 ? "6 5" : null),
       lineCap:   "round",
       lineJoin:  "round",
     });
 
     line.bindTooltip(
-      `<b style="color:${r.color}">${r.algo_label}</b> — Rank <b>${r.rank_label}</b><br>
+      `<b style="color:${color}">${r.algo_label}</b> — Rank <b>${r.rank_label}</b><br>
        Cost: ${r.total_cost} &nbsp;|&nbsp; ${r.dist_km} km<br>
        Time: ${r.time_min} min &nbsp;|&nbsp; Risk: ${r.risk_score}<br>
        Nodes expanded: <b>${r.nodes_expanded}</b> &nbsp;|&nbsp; ${r.compute_time_ms} ms`,

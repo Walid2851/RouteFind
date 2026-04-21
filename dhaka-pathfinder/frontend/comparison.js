@@ -29,15 +29,17 @@ function rankBadge(rank, label) {
 }
 
 function renderTable(results) {
+  const totalRanks = Object.values(results).filter(r => r.found).length;
   let html = `<table><thead><tr><th class="row-hdr">Metric</th>`;
 
   ALGO_ORDER.forEach(k => {
     const r    = results[k];
     const info = ALGO_INFO[k];
-    const dot  = `<span class="algo-dot" style="background:${r?.color}"></span>`;
+    const dotColor = r?.found ? rankColor(r.rank, totalRanks) : "#9ca3af";
+    const dot  = `<span class="algo-dot" style="background:${dotColor}"></span>`;
     const tag  = k === "astar"
-      ? `<br><span class="rec-tag">★ Recommended</span>`
-      : (r?.rank === 1 ? `<br><span class="win-tag">▲ Ranked #1</span>` : "");
+      ? `<br><span class="rec-tag">Recommended</span>`
+      : (r?.rank === 1 ? `<br><span class="win-tag">Ranked #1</span>` : "");
     const cls  = k === "astar" ? ' class="astar-hdr"' : (r?.rank === 1 ? ' class="rank1-hdr"' : "");
     html += `<th${cls}>${dot}${info.name}${tag}</th>`;
   });

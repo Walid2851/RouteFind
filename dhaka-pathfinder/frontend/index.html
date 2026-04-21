@@ -3,62 +3,71 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dhaka Smart Pathfinder</title>
+  <title>Dhaka Pathfinder</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
   <link rel="stylesheet" href="style.css"/>
 </head>
 <body>
 <div id="app">
 
-  <!-- ── Sidebar ─────────────────────────────────── -->
+  <!-- Sidebar -->
   <div id="sidebar">
     <div class="brand">
-      <span class="brand-icon">🗺</span>
+      <svg class="brand-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" fill="#2c5282"/>
+        <circle cx="12" cy="9" r="2.5" fill="#fff"/>
+      </svg>
       <div>
         <h2>Dhaka Pathfinder</h2>
-        <p class="subtitle">7 Algorithm Comparison · Real Road Network</p>
+        <p class="subtitle">7-Algorithm Comparison &middot; Real Road Network</p>
       </div>
     </div>
 
     <div class="section">
       <span class="section-title">Route</span>
-      <label>Source</label>
+      <label>From</label>
       <select id="source-select"></select>
-      <label>Destination</label>
+      <label>To</label>
       <select id="dest-select"></select>
     </div>
 
     <div class="section">
       <span class="section-title">Travel Context</span>
       <div id="context-toggle">
-        <button class="ctx-btn active" id="btn-day"   onclick="setContext('day')">☀ Day</button>
-        <button class="ctx-btn"        id="btn-night" onclick="setContext('night')">🌙 Night</button>
+        <button class="ctx-btn active" id="btn-day"   onclick="setContext('day')">Day</button>
+        <button class="ctx-btn"        id="btn-night" onclick="setContext('night')">Night</button>
       </div>
     </div>
 
     <div class="section">
-      <span class="section-title">Cost Weights  f(n) = α·d + β·t + γ·r</span>
+      <span class="section-title">Cost Weights &mdash; f(n) = &alpha;&middot;d + &beta;&middot;t + &gamma;&middot;r</span>
       <div class="slider-row">
-        <span class="greek">α</span><span class="wlabel">dist</span>
+        <span class="greek">&alpha;</span>
+        <span class="wlabel">Dist</span>
         <input type="range" id="alpha" min="1" max="5" value="1"
                oninput="document.getElementById('av').textContent=this.value">
         <span id="av" class="vbadge">1</span>
       </div>
       <div class="slider-row">
-        <span class="greek">β</span><span class="wlabel">time</span>
+        <span class="greek">&beta;</span>
+        <span class="wlabel">Time</span>
         <input type="range" id="beta" min="1" max="5" value="2"
                oninput="document.getElementById('bv').textContent=this.value">
         <span id="bv" class="vbadge">2</span>
       </div>
       <div class="slider-row">
-        <span class="greek">γ</span><span class="wlabel">risk</span>
+        <span class="greek">&gamma;</span>
+        <span class="wlabel">Risk</span>
         <input type="range" id="gamma" min="1" max="5" value="1"
                oninput="document.getElementById('gv').textContent=this.value">
         <span id="gv" class="vbadge">1</span>
       </div>
     </div>
 
-    <button id="run-btn" onclick="runAlgorithms()">▶ Run Simulation</button>
+    <button id="run-btn" onclick="runAlgorithms()">
+      <span id="run-icon">&#9654;</span>
+      <span id="run-label">Run Simulation</span>
+    </button>
 
     <div class="section">
       <span class="section-title">Map Layers</span>
@@ -71,31 +80,29 @@
       </div>
     </div>
 
-    <!-- Algorithm color legend -->
     <div class="section">
-      <span class="section-title">Algorithms</span>
-      <div class="leg-row"><span class="leg" style="background:#1d4ed8"></span>BFS</div>
-      <div class="leg-row"><span class="leg" style="background:#7c3aed"></span>DFS</div>
-      <div class="leg-row"><span class="leg" style="background:#b45309"></span>Greedy BFS</div>
-      <div class="leg-row"><span class="leg" style="background:#0e7490"></span>UCS</div>
-      <div class="leg-row"><span class="leg" style="background:#be185d"></span>IDS</div>
-      <div class="leg-row"><span class="leg" style="background:#15803d"></span>A* ★ Best</div>
-      <div class="leg-row"><span class="leg" style="background:#c2410c"></span>Weighted A*</div>
+      <span class="section-title">Route Ranking</span>
+      <div class="leg-row"><span class="leg" style="background:#15803d"></span>Rank 1 &mdash; Best</div>
+      <div class="leg-row"><span class="leg" style="background:#22c55e"></span>Rank 2</div>
+      <div class="leg-row"><span class="leg" style="background:#eab308"></span>Rank 3</div>
+      <div class="leg-row"><span class="leg" style="background:#f97316"></span>Rank 4</div>
+      <div class="leg-row"><span class="leg" style="background:#ef4444"></span>Rank 5</div>
+      <div class="leg-row"><span class="leg" style="background:#8b5cf6"></span>Rank 6</div>
+      <div class="leg-row"><span class="leg" style="background:#6b7280"></span>Rank 7</div>
     </div>
 
     <div class="section hidden" id="safety-legend">
       <span class="section-title">Road Safety</span>
-      <div class="leg-row"><span class="leg" style="background:#22c55e;opacity:.5"></span>Safe (risk ≤ 2)</div>
-      <div class="leg-row"><span class="leg" style="background:#f97316;opacity:.5"></span>Moderate (3–4)</div>
-      <div class="leg-row"><span class="leg" style="background:#ef4444;opacity:.5"></span>Risky (≥ 5)</div>
+      <div class="leg-row"><span class="leg" style="background:#22c55e;opacity:.6"></span>Safe (risk &le; 2)</div>
+      <div class="leg-row"><span class="leg" style="background:#f97316;opacity:.6"></span>Moderate (3&ndash;4)</div>
+      <div class="leg-row"><span class="leg" style="background:#ef4444;opacity:.6"></span>Risky (&ge; 5)</div>
     </div>
   </div>
 
-  <!-- ── Main ────────────────────────────────────── -->
+  <!-- Main -->
   <div id="main">
     <div id="map"></div>
 
-    <!-- Best-route stats bar -->
     <div id="route-stats" class="hidden">
       <div class="stat"><span class="slabel">Best Algorithm</span><span id="stat-algo">—</span></div>
       <div class="stat"><span class="slabel">Distance</span><span id="stat-dist">—</span></div>
@@ -105,7 +112,6 @@
       <div class="stat"><span class="slabel">Compute Time</span><span id="stat-compute">—</span></div>
     </div>
 
-    <!-- 7-algorithm comparison table -->
     <div id="comparison-table"></div>
   </div>
 
