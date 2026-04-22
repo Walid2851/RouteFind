@@ -473,4 +473,71 @@ input:checked + .tog-slider::before { background: #fff; transform: translateX(16
   box-shadow: 0 4px 16px rgba(44,82,130,.12) !important;
 }
 
+/* Congestion badge */
+#congestion-badge {
+  margin-top: 7px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  font-size: .72rem;
+  font-weight: 700;
+  text-align: center;
+  border: 1px solid transparent;
+  background: #dc262618;
+  border-color: #dc262655;
+  color: #dc2626;
+  transition: background .2s, color .2s, border-color .2s;
+}
+
+/* Benchmark results panel */
+#bench-results {
+  background: var(--bg-surface);
+  border-top: 2px solid var(--accent);
+  overflow-x: auto;
+  max-height: 260px;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+.bench-header {
+  padding: 8px 16px;
+  font-size: .75rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.bench-note {
+  font-size: .67rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+#bench-table table {
+  border-collapse: collapse;
+  font-size: .74rem;
+  min-width: 100%;
+  white-space: nowrap;
+}
+#bench-table thead th {
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  padding: 7px 16px;
+  text-align: center;
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border-bottom: 1px solid var(--border);
+}
+#bench-table thead th.row-hdr { text-align: left; color: var(--text-muted); min-width: 140px; }
+#bench-table tbody td {
+  padding: 5px 16px;
+  border-bottom: 1px solid var(--bg-elevated);
+  color: var(--text-secondary);
+  text-align: center;
+}
+#bench-table tbody td.row-hdr { text-align: left; font-weight: 600; }
+#bench-table tbody tr:hover td { background: var(--bg-elevated); }
+
 .hidden { display: none !important; }

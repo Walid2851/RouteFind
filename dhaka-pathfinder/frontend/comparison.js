@@ -1,4 +1,4 @@
-const ALGO_ORDER = ["bfs", "dfs", "greedy", "ucs", "ids", "astar", "wastar"];
+const ALGO_ORDER = ["bfs", "dfs", "greedy", "ucs", "ids", "astar"];
 
 const ALGO_INFO = {
   bfs:    { name: "BFS",         optimal: "✗ No",        note: "Fewest hops, ignores cost" },
@@ -7,7 +7,6 @@ const ALGO_INFO = {
   ucs:    { name: "UCS",         optimal: "✓ Yes",       note: "g(n) only, no heuristic"   },
   ids:    { name: "IDS",         optimal: "✓ Yes*",      note: "DFS + depth iteration"     },
   astar:  { name: "A*",          optimal: "✓ Guaranteed",note: "g+h, admissible H3"        },
-  wastar: { name: "Weighted A*", optimal: "~ Near only", note: "w·h(n), trades guarantee"  },
 };
 
 const ROWS = [

@@ -14,6 +14,25 @@ async function loadNodes() {
   }
 }
 
+const CONGESTION_LEVELS = [
+  { label: "Late Night",     multiplier: "0.7×", color: "#6b7280", hours: h => h <= 6  || h >= 23 },
+  { label: "Morning Rush",   multiplier: "2.5×", color: "#dc2626", hours: h => h >= 7  && h <= 10 },
+  { label: "Midday",         multiplier: "1.4×", color: "#d97706", hours: h => h >= 11 && h <= 16 },
+  { label: "Evening Rush",   multiplier: "3.0×", color: "#b91c1c", hours: h => h >= 17 && h <= 20 },
+  { label: "Winding Down",   multiplier: "1.2×", color: "#92400e", hours: h => h >= 21 && h <= 22 },
+];
+
+function updateHour(val) {
+  const h = parseInt(val);
+  document.getElementById("hv").textContent = String(h).padStart(2, "0") + ":00";
+  const level = CONGESTION_LEVELS.find(l => l.hours(h));
+  const badge = document.getElementById("congestion-badge");
+  badge.textContent = `${level.label} — ${level.multiplier}`;
+  badge.style.background = level.color + "18";
+  badge.style.borderColor = level.color + "55";
+  badge.style.color = level.color;
+}
+
 function setContext(mode) {
   const night = mode === "night";
   document.getElementById("btn-day").classList.toggle("active", !night);
@@ -48,9 +67,11 @@ async function runAlgorithms() {
       body: JSON.stringify({
         source, destination: dest,
         night_mode: isNightMode(),
-        alpha: +document.getElementById("alpha").value,
-        beta:  +document.getElementById("beta").value,
-        gamma: +document.getElementById("gamma").value,
+        alpha:   +document.getElementById("alpha").value,
+        beta:    +document.getElementById("beta").value,
+        gamma:   +document.getElementById("gamma").value,
+        epsilon: +document.getElementById("epsilon").value,
+        hour:    +document.getElementById("hour").value,
       }),
     });
 

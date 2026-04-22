@@ -97,6 +97,27 @@ function drawRoutes(results, srcName, dstName) {
 
     line.addTo(map);
     routeLayers.push(line);
+
+    // Intermediate node dots (skip first and last — those are A/B markers)
+    const midCoords = r.path_coords.slice(1, -1);
+    const midNames  = r.path_names  ? r.path_names.slice(1, -1) : [];
+    midCoords.forEach((coord, idx) => {
+      const dot = L.circleMarker(coord, {
+        radius:      isBest ? 5 : 3,
+        color:       "#001f5b",
+        fillColor:   "#001f5b",
+        fillOpacity: isBest ? 0.85 : 0.45,
+        weight:      isBest ? 2 : 1,
+        opacity:     isBest ? 1.0 : 0.5,
+      });
+      const name = midNames[idx] || "";
+      const tip  = name
+        ? `<b>${name}</b><br>(${coord[0].toFixed(5)}, ${coord[1].toFixed(5)})`
+        : `(${coord[0].toFixed(5)}, ${coord[1].toFixed(5)})`;
+      dot.bindTooltip(tip, { sticky: true });
+      dot.addTo(map);
+      routeLayers.push(dot);
+    });
   });
 
   // Fit bounds to best route and place A/B markers

@@ -37,10 +37,17 @@
         <button class="ctx-btn active" id="btn-day"   onclick="setContext('day')">Day</button>
         <button class="ctx-btn"        id="btn-night" onclick="setContext('night')">Night</button>
       </div>
+      <div class="slider-row" style="margin-top:10px;">
+        <span class="wlabel">Hour</span>
+        <input type="range" id="hour" min="0" max="23" value="8"
+               oninput="updateHour(this.value)">
+        <span id="hv" class="vbadge">08:00</span>
+      </div>
+      <div id="congestion-badge">Morning Rush &mdash; 2.5&times;</div>
     </div>
 
     <div class="section">
-      <span class="section-title">Cost Weights &mdash; f(n) = &alpha;&middot;d + &beta;&middot;t + &gamma;&middot;r</span>
+      <span class="section-title">Cost Weights &mdash; f(n) = &alpha;&middot;d + &beta;&middot;t + &gamma;&middot;r + &epsilon;&middot;p</span>
       <div class="slider-row">
         <span class="greek">&alpha;</span>
         <span class="wlabel">Dist</span>
@@ -61,6 +68,13 @@
         <input type="range" id="gamma" min="1" max="5" value="1"
                oninput="document.getElementById('gv').textContent=this.value">
         <span id="gv" class="vbadge">1</span>
+      </div>
+      <div class="slider-row">
+        <span class="greek">&epsilon;</span>
+        <span class="wlabel">Road</span>
+        <input type="range" id="epsilon" min="0" max="5" value="1"
+               oninput="document.getElementById('ev').textContent=this.value">
+        <span id="ev" class="vbadge">1</span>
       </div>
     </div>
 
@@ -88,7 +102,19 @@
       <div class="leg-row"><span class="leg" style="background:#f97316"></span>Rank 4</div>
       <div class="leg-row"><span class="leg" style="background:#ef4444"></span>Rank 5</div>
       <div class="leg-row"><span class="leg" style="background:#8b5cf6"></span>Rank 6</div>
-      <div class="leg-row"><span class="leg" style="background:#6b7280"></span>Rank 7</div>
+    </div>
+
+    <div class="section">
+      <span class="section-title">Benchmark</span>
+      <div class="slider-row">
+        <span class="wlabel">Runs</span>
+        <input type="number" id="bench-runs" value="100" min="10" max="500"
+               style="flex:1;padding:5px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:.8rem;background:var(--bg-surface);color:var(--text-primary);">
+      </div>
+      <button id="bench-btn" onclick="runBenchmark()"
+              style="width:100%;margin-top:8px;padding:8px;border:none;border-radius:var(--radius-sm);background:linear-gradient(135deg,#2c5282,#1e3a5f);color:#fff;font-size:.8rem;font-weight:700;cursor:pointer;">
+        Run Benchmark
+      </button>
     </div>
 
     <div class="section hidden" id="safety-legend">
@@ -113,6 +139,9 @@
     </div>
 
     <div id="comparison-table"></div>
+    <div id="bench-results" class="hidden">
+      <div id="bench-table"></div>
+    </div>
   </div>
 
 </div>
@@ -122,5 +151,6 @@
 <script src="map.js"></script>
 <script src="controls.js"></script>
 <script src="comparison.js"></script>
+<script src="benchmark.js"></script>
 </body>
 </html>

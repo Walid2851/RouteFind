@@ -18,17 +18,35 @@ def _path_stats(path, table1, table2, context):
     return dist_km, time_sum, risk_sum
 
 
-def _make_result(G, path, table1, table2, context, start_time, nodes_expanded):
+def _node_label(G, path, i, node_to_name):
+    n = path[i]
+    if n in node_to_name:
+        return node_to_name[n]
+    if i < len(path) - 1:
+        edge_data = G.get_edge_data(n, path[i + 1])
+        if edge_data:
+            street = list(edge_data.values())[0].get("name", "")
+            if isinstance(street, list):
+                street = street[0] if street else ""
+            if street:
+                return street
+    return ""
+
+
+def _make_result(G, path, table1, table2, context, start_time, nodes_expanded, node_to_name=None):
+    node_to_name = node_to_name or {}
     total_cost = sum(
         edge_cost(path[i], path[i + 1], table1, table2, context)
         for i in range(len(path) - 1)
     )
     elapsed = (time_module.perf_counter() - start_time) * 1000
     coords = [(G.nodes[n]["y"], G.nodes[n]["x"]) for n in path]
+    names = [_node_label(G, path, i, node_to_name) for i in range(len(path))]
     dist_km, time_sum, risk_sum = _path_stats(path, table1, table2, context)
     return {
         "path": path,
         "path_coords": coords,
+        "path_names": names,
         "total_cost": round(total_cost, 3),
         "nodes_expanded": nodes_expanded,
         "compute_time_ms": round(elapsed, 2),
@@ -51,7 +69,7 @@ def _not_found(nodes_expanded, elapsed_ms=0):
 
 
 # ── 1. BFS ─────────────────────────────────────────────────────────────────
-def run_bfs(G, source, goal, table1, table2, context):
+def run_bfs(G, source, goal, table1, table2, context, node_to_name=None):
     """Breadth-First Search — fewest hops, ignores edge cost."""
     start_time = time_module.perf_counter()
     queue = deque([(source, [source])])
@@ -63,7 +81,7 @@ def run_bfs(G, source, goal, table1, table2, context):
         nodes_expanded += 1
 
         if current == goal:
-            return _make_result(G, path, table1, table2, context, start_time, nodes_expanded)
+            return _make_result(G, path, table1, table2, context, start_time, nodes_expanded, node_to_name)
 
         for nb in G.neighbors(current):
             if nb not in visited:
@@ -74,7 +92,7 @@ def run_bfs(G, source, goal, table1, table2, context):
 
 
 # ── 2. DFS ─────────────────────────────────────────────────────────────────
-def run_dfs(G, source, goal, table1, table2, context):
+def run_dfs(G, source, goal, table1, table2, context, node_to_name=None):
     """Depth-First Search — may find long or suboptimal paths."""
     start_time = time_module.perf_counter()
     stack = [(source, [source])]
@@ -89,7 +107,7 @@ def run_dfs(G, source, goal, table1, table2, context):
         nodes_expanded += 1
 
         if current == goal:
-            return _make_result(G, path, table1, table2, context, start_time, nodes_expanded)
+            return _make_result(G, path, table1, table2, context, start_time, nodes_expanded, node_to_name)
 
         for nb in reversed(list(G.neighbors(current))):
             if nb not in visited:
@@ -99,7 +117,7 @@ def run_dfs(G, source, goal, table1, table2, context):
 
 
 # ── 3. Greedy BFS ──────────────────────────────────────────────────────────
-def run_greedy(G, source, goal, table1, table2, context):
+def run_greedy(G, source, goal, table1, table2, context, node_to_name=None):
     """Greedy Best-First Search — uses h(n) only, fast but not optimal."""
     start_time = time_module.perf_counter()
     heap = [(0.0, source, [source])]
@@ -114,7 +132,7 @@ def run_greedy(G, source, goal, table1, table2, context):
         nodes_expanded += 1
 
         if current == goal:
-            return _make_result(G, path, table1, table2, context, start_time, nodes_expanded)
+            return _make_result(G, path, table1, table2, context, start_time, nodes_expanded, node_to_name)
 
         for nb in G.neighbors(current):
             if nb not in visited:
@@ -125,15 +143,15 @@ def run_greedy(G, source, goal, table1, table2, context):
 
 
 # ── 4. UCS ─────────────────────────────────────────────────────────────────
-def run_ucs(G, source, goal, table1, table2, context):
+def run_ucs(G, source, goal, table1, table2, context, node_to_name=None):
     """Uniform Cost Search — optimal by actual cost, h(n)=0."""
     return _astar_core(G, source, goal, table1, table2, context,
-                       heuristic_fn=None, weight=1.0)
+                       heuristic_fn=None, weight=1.0, node_to_name=node_to_name)
 
 
 # ── 5. IDS ─────────────────────────────────────────────────────────────────
 def run_ids(G, source, goal, table1, table2, context,
-            time_limit=3.0, max_nodes=500_000):
+            time_limit=3.0, max_nodes=500_000, node_to_name=None):
     """
     Iterative Deepening Search — DFS repeated at increasing depth limits.
     Capped at max_nodes expansions or time_limit seconds to stay practical
@@ -160,7 +178,7 @@ def run_ids(G, source, goal, table1, table2, context,
 
             if current == goal:
                 return _make_result(G, path, table1, table2, context,
-                                    start_time, total_expanded)
+                                    start_time, total_expanded, node_to_name)
 
             depth = len(path) - 1
             if depth < depth_limit:
@@ -177,24 +195,14 @@ def run_ids(G, source, goal, table1, table2, context,
 
 
 # ── 6. A* ──────────────────────────────────────────────────────────────────
-def run_astar(G, source, goal, table1, table2, context):
+def run_astar(G, source, goal, table1, table2, context, node_to_name=None):
     """A* with risk-aware heuristic H3 — optimal and safety-conscious."""
     return _astar_core(G, source, goal, table1, table2, context,
-                       heuristic_fn=h3_risk_aware, weight=1.0)
-
-
-# ── 7. Weighted A* ─────────────────────────────────────────────────────────
-def run_weighted_astar(G, source, goal, table1, table2, context, weight=2.5):
-    """
-    Weighted A* — f(n) = g(n) + w·h(n).
-    w > 1 trades optimality for speed: expands fewer nodes, finds near-optimal path faster.
-    """
-    return _astar_core(G, source, goal, table1, table2, context,
-                       heuristic_fn=h3_risk_aware, weight=weight)
+                       heuristic_fn=h3_risk_aware, weight=1.0, node_to_name=node_to_name)
 
 
 # ── Core A* engine ─────────────────────────────────────────────────────────
-def _astar_core(G, source, goal, table1, table2, context, heuristic_fn, weight=1.0):
+def _astar_core(G, source, goal, table1, table2, context, heuristic_fn, weight=1.0, node_to_name=None):
     start_time = time_module.perf_counter()
     heap = [(0.0, 0.0, source, [source])]
     visited = {}
@@ -209,7 +217,7 @@ def _astar_core(G, source, goal, table1, table2, context, heuristic_fn, weight=1
         nodes_expanded += 1
 
         if current == goal:
-            return _make_result(G, path, table1, table2, context, start_time, nodes_expanded)
+            return _make_result(G, path, table1, table2, context, start_time, nodes_expanded, node_to_name)
 
         for nb in G.neighbors(current):
             edge_g = g + edge_cost(current, nb, table1, table2, context)
@@ -229,19 +237,17 @@ ALGO_META = {
     "ucs":    {"label": "UCS",          "color": "#0e7490", "dash": None},
     "ids":    {"label": "IDS",          "color": "#be185d", "dash": "5 4"},
     "astar":  {"label": "A*",           "color": "#15803d", "dash": None},
-    "wastar": {"label": "Weighted A*",  "color": "#c2410c", "dash": "10 4"},
 }
 
 
-def run_all(G, source, goal, table1, table2, context):
+def run_all(G, source, goal, table1, table2, context, node_to_name=None):
     results = {
-        "bfs":    run_bfs(G, source, goal, table1, table2, context),
-        "dfs":    run_dfs(G, source, goal, table1, table2, context),
-        "greedy": run_greedy(G, source, goal, table1, table2, context),
-        "ucs":    run_ucs(G, source, goal, table1, table2, context),
-        "ids":    run_ids(G, source, goal, table1, table2, context),
-        "astar":  run_astar(G, source, goal, table1, table2, context),
-        "wastar": run_weighted_astar(G, source, goal, table1, table2, context),
+        "bfs":    run_bfs(G, source, goal, table1, table2, context, node_to_name),
+        "dfs":    run_dfs(G, source, goal, table1, table2, context, node_to_name),
+        "greedy": run_greedy(G, source, goal, table1, table2, context, node_to_name),
+        "ucs":    run_ucs(G, source, goal, table1, table2, context, node_to_name),
+        "ids":    run_ids(G, source, goal, table1, table2, context, node_to_name=node_to_name),
+        "astar":  run_astar(G, source, goal, table1, table2, context, node_to_name),
     }
 
     # Rank by: 1) path cost (lower = better), 2) nodes expanded (fewer = more efficient)
@@ -253,7 +259,7 @@ def run_all(G, source, goal, table1, table2, context):
             results[k]["nodes_expanded"],
         )
     )
-    rank_labels = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th"]
+    rank_labels = ["1st", "2nd", "3rd", "4th", "5th", "6th"]
     for rank, key in enumerate(sorted_keys):
         results[key]["rank"]       = rank + 1
         results[key]["rank_label"] = rank_labels[rank]
